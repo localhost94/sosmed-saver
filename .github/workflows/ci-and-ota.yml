@@ -1,0 +1,54 @@
+name: CI & Expo OTA Update
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ota_message:
+        description: 'Pesan rilis OTA Update'
+        required: false
+        default: 'OTA update dari GitHub Actions'
+      channel:
+        description: 'Channel EAS Update (production / preview)'
+        required: false
+        default: 'production'
+
+jobs:
+  verify:
+    name: Typecheck & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  publish-ota:
+    name: Publish Expo OTA Update
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && secrets.EXPO_TOKEN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Publish EAS Update
+        run: >
+          eas update
+          --branch "${{ inputs.channel || 'production' }}"
+          --message "${{ inputs.ota_message || github.event.head_commit.message }}"
+          --non-interactive
