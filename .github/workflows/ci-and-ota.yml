@@ -1,4 +1,4 @@
-name: CI & Self-Hosted OTA Publish
+name: CI & Cloudflare OTA Publish
 
 on:
   push:
@@ -8,9 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       runtime_version:
-        description: 'Runtime version aplikasi (cocok dengan version di app.json)'
+        description: 'Runtime version aplikasi (kosongkan untuk otomatis baca app.json)'
         required: false
-        default: '1.0.0'
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   verify-app:
@@ -20,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run typecheck
@@ -42,19 +45,37 @@ jobs:
       - name: Build static Linux binary
         run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/sosmedserver-linux-amd64 ./cmd/sosmedserver
 
-  publish-ota:
-    name: Publish OTA Bundle to Self-Hosted Go Server
-    needs: [verify-app, verify-go-server]
-    if: github.event_name == 'workflow_dispatch' && secrets.OTA_SERVER_URL != '' && secrets.OTA_ADMIN_TOKEN != ''
+  verify-ota-worker:
+    name: Verify Cloudflare OTA Worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ota-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/worker.test.ts
+
+  publish-ota-cloudflare:
+    name: Publish OTA Bundle (GitHub -> Cloudflare Hub)
+    needs: [verify-app, verify-go-server, verify-ota-worker]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
-      - name: Export and Upload OTA Bundle
+      - name: Export & Publish OTA to ota-updates branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          chmod +x ./scripts/publish-ota.sh
-          ./scripts/publish-ota.sh "${{ secrets.OTA_SERVER_URL }}" "${{ secrets.OTA_ADMIN_TOKEN }}" "${{ inputs.runtime_version || '1.0.0' }}"
+          if [ -n "${{ inputs.runtime_version }}" ]; then
+            node scripts/publish-ota-github.mjs --platform android --runtime-version "${{ inputs.runtime_version }}"
+          else
+            node scripts/publish-ota-github.mjs --platform android
+          fi
