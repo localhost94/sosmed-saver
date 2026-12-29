@@ -37,7 +37,7 @@ export function SplashOverlay() {
       <Animated.View style={[styles.center, { transform: [{ scale }] }]}>
         <Image source={LOGO_ASSET} style={styles.logo} resizeMode="contain" />
         <Text style={styles.title}>Sosmed Saver</Text>
-        <Text style={styles.tagline}>Simpan foto & video sosmed sekali tempel</Text>
+        <Text style={styles.tagline}>OTA Aktif • Simpan foto & video sosmed</Text>
       </Animated.View>
       <View style={styles.footer}>
         <Text style={styles.version}>v{version}</Text>

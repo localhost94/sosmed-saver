@@ -68,6 +68,7 @@ console.log(`==> 1. Exporting Expo bundle (${platform}, runtimeVersion=${runtime
 const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 execFileSync(npxCmd, ['expo', 'export', '--platform', platform, '--output-dir', distDir, '--clear'], {
   stdio: 'inherit',
+  shell: process.platform === 'win32',
 });
 
 console.log('==> 2. Generating manifest.json...');

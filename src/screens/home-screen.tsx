@@ -207,7 +207,12 @@ export function HomeScreen({
         <View style={styles.brandRow}>
           <Image source={BRAND_LOGO} style={styles.brandLogo} resizeMode="contain" />
           <View style={styles.brandTextWrap}>
-            <Text style={styles.heading}>Sosmed Saver</Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.heading}>Sosmed Saver</Text>
+              <View style={styles.otaPill}>
+                <Text style={styles.otaPillText}>OTA #2</Text>
+              </View>
+            </View>
             <Text style={styles.subheading}>
               Unduh foto & video dari TikTok, Instagram, X, Reddit, Facebook, atau link langsung.
             </Text>
@@ -344,6 +349,24 @@ const styles = StyleSheet.create({
   brandTextWrap: {
     flex: 1,
     gap: 2,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  otaPill: {
+    backgroundColor: COLORS.successSoft,
+    borderWidth: 1,
+    borderColor: `${COLORS.success}44`,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  otaPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.success,
   },
   heading: {
     fontSize: 22,
