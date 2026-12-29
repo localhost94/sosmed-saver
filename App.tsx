@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import { SplashOverlay } from './src/components/splash-overlay';
 import { HistoryScreen } from './src/screens/history-screen';
 import { HomeScreen } from './src/screens/home-screen';
 import { SettingsScreen } from './src/screens/settings-screen';
@@ -130,6 +131,7 @@ function MainApp() {
           onPress={() => setActiveTab('settings')}
         />
       </View>
+      <SplashOverlay />
     </View>
   );
 }

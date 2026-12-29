@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Keyboard,
   Pressable,
   ScrollView,
@@ -34,6 +35,8 @@ import type {
   SocialPlatform,
 } from '../types/media';
 import { COLORS, RADIUS, SPACING } from '../theme/tokens';
+
+const BRAND_LOGO = require('../../assets/splash-icon.png');
 
 const SUPPORTED_PLATFORMS: SocialPlatform[] = [
   'tiktok',
@@ -201,10 +204,15 @@ export function HomeScreen({
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.hero}>
-        <Text style={styles.heading}>Unduh Media Sosmed</Text>
-        <Text style={styles.subheading}>
-          Tempel tautan foto atau video dari TikTok, Instagram, X, Reddit, atau link langsung.
-        </Text>
+        <View style={styles.brandRow}>
+          <Image source={BRAND_LOGO} style={styles.brandLogo} resizeMode="contain" />
+          <View style={styles.brandTextWrap}>
+            <Text style={styles.heading}>Sosmed Saver</Text>
+            <Text style={styles.subheading}>
+              Unduh foto & video dari TikTok, Instagram, X, Reddit, Facebook, atau link langsung.
+            </Text>
+          </View>
+        </View>
       </View>
 
       <View style={styles.inputCard}>
@@ -322,6 +330,20 @@ const styles = StyleSheet.create({
   },
   hero: {
     gap: 4,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  brandLogo: {
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.md,
+  },
+  brandTextWrap: {
+    flex: 1,
+    gap: 2,
   },
   heading: {
     fontSize: 22,
