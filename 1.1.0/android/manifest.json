@@ -1,0 +1,161 @@
+{
+  "id": "497cb46c-f83d-435f-b4cb-6e41d731a2c3",
+  "createdAt": "2026-12-29T14:36:04.102Z",
+  "runtimeVersion": "1.1.0",
+  "launchAsset": {
+    "hash": "SXy0bPg9A180y25B1zGiw1OzNRLoc445AA6mepgqlj0",
+    "key": "497cb46cf83d035f34cb6e41d731a2c3",
+    "contentType": "application/javascript",
+    "path": "_expo/static/js/android/index-79a6279a71b6187704a799671646011d.hbc"
+  },
+  "assets": [
+    {
+      "hash": "CKnVtRPPlH4i7egemoQ72Nd2OmNETNIUhL_edmLMZUM",
+      "key": "08a9d5b513cf947e22ede81e9a843bd8",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/3f78af31cca60105799838a1a7a59fbd"
+    },
+    {
+      "hash": "FvkimFh7qytGm8E8DfxtXRcbyhC60MkFOtFrwCO_cX0",
+      "key": "16f92298587bab2b469bc13c0dfc6d5d",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/31b5ffea3daddc69dd01a1f3d6cf63c5"
+    },
+    {
+      "hash": "pcrrTTlcXjLx1aMKyzgq68Zk8brf0UkxmQfyIV5OPiY",
+      "key": "a5caeb4d395c5e32f1d5a30acb382aeb",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/140c53a7643ea949007aa9a282153849"
+    },
+    {
+      "hash": "AriOrZGt5XENfKGO20Omllpx2TcywG8pDMB6bdJJ6Yc",
+      "key": "02b88ead91ade5710d7ca18edb43a696",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/ca4b48e04dc1ce10bfbddb262c8b835f"
+    },
+    {
+      "hash": "lNq58dWxPqB2nRJKLaDQJDPzuZ1t6loHwERqdxWBAMA",
+      "key": "94dab9f1d5b13ea0769d124a2da0d024",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/b49ae8ab2dbccb02c4d11caaacf09eab"
+    },
+    {
+      "hash": "qljzPyOaD7AvXHpsRcBD16msmgkzNYBmlOzW1O3A1qg",
+      "key": "aa58f33f239a0fb02f5c7a6c45c043d7",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/b06871f281fee6b241d60582ae9369b9"
+    },
+    {
+      "hash": "xlG4pn0xkyBvYiw8Ow-8pKLycnEIxCErUsHiouhMmzE",
+      "key": "c651b8a67d3193206f622c3c3b0fbca4",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/1f77739ca9ff2188b539c36f30ffa2be"
+    },
+    {
+      "hash": "PQavHzHNg6znomWgFLj7Xe4Vdw7KyPelVVUZDmJ-A8I",
+      "key": "3d06af1f31cd83ace7a265a014b8fb5d",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/605ed7926cf39a2ad5ec2d1f9d391d3d"
+    },
+    {
+      "hash": "BvTQCSPqJGl99d8LkphBdZkdi9JXdqAtUxu0AeOT7EI",
+      "key": "06f4d00923ea24697df5df0b92984175",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/3b89dd103490708d19a95adcae52210e"
+    },
+    {
+      "hash": "ZPn7YjaB8RImHpovl4JngkOfOSXeqPRKV9Hk25W6bP0",
+      "key": "64f9fb623681f112261e9a2f97826782",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/370dd5af19f8364907b6e2c41f45dbbf"
+    },
+    {
+      "hash": "MfCZwT9uS6BfG0cb8XDLVJMklHQiKRc3LePKXPKeaho",
+      "key": "31f099c13f6e4ba05f1b471bf170cb54",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/adec7d6f310bc577f05e8fe06a5daccf"
+    },
+    {
+      "hash": "vIRLWwLT862rtRTeTgwCCCUtMSNBO9A_Yof6RGrO6Fk",
+      "key": "bc844b5b02d3f3adabb514de4e0c0208",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/56c8d80832e37783f12c05db7c8849e2"
+    },
+    {
+      "hash": "fh3QPdTOkLZYBSVUzXRZ3xZxZxc4mlUvpMbVal-JM-Y",
+      "key": "7e1dd03dd4ce90b658052554cd7459df",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/e20945d7c929279ef7a6f1db184a4470"
+    },
+    {
+      "hash": "-iq30lV4GbK_5QCeRoRO-nFwzxd753NdQ6oqwSlfHVQ",
+      "key": "fa2ab7d2557819b2bfe5009e46844efa",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/b4eb097d35f44ed943676fd56f6bdc51"
+    },
+    {
+      "hash": "YeirpaTpgf4iz3yOi82-oAR251xiw38Bv37jM2HWhCg",
+      "key": "61e8aba5a4e981fe22cf7c8e8bcdbea0",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/6e435534bd35da5fef04168860a9b8fa"
+    },
+    {
+      "hash": "7xSfCL3S_wmk4shXNHa3sPP7sVtiOVSt5ZiZ5xdb7do",
+      "key": "ef149f08bdd2ff09a4e2c8573476b7b0",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/4e85bc9ebe07e0340c9c4fc2f6c38908"
+    },
+    {
+      "hash": "m8TZ9emU53S9w--amofadJr19QuGFHPvfRzD1vgikmc",
+      "key": "9bc4d9f5e994e774bdc3ef9a9a87da74",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/871378c6eab492a3e689a9385dc45a12"
+    },
+    {
+      "hash": "P1Ad2wXHCCm7tRz-nKn_9X854GBFfCV7PM8l33Z_CHA",
+      "key": "3f501ddb05c70829bbb51cfe9ca9fff5",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/d2285965fe34b05465047401b8595dd0"
+    },
+    {
+      "hash": "3Y7kA7vL9eWLd9ykrAPrr6E6KEo9h9jqnKSQQ1qG-kg",
+      "key": "dd8ee403bbcbf5e58b77dca4ac03ebaf",
+      "fileExtension": ".ttf",
+      "contentType": "font/ttf",
+      "path": "assets/1681f34aaca71b8dfb70756bca331eb2"
+    },
+    {
+      "hash": "Ie4LsshRxckBq6nnWtCcZvfCiH-oGTQHd0MYM-qM59Y",
+      "key": "21ee0bb2c851c5c901aba9e75ad09c66",
+      "fileExtension": ".png",
+      "contentType": "image/png",
+      "path": "assets/a96bc5beb2a01288fffddea9f638286e"
+    }
+  ],
+  "metadata": {},
+  "extra": {
+    "expoClient": {
+      "name": "Sosmed Saver",
+      "slug": "sosmed-saver",
+      "version": "1.1.0"
+    }
+  }
+}
