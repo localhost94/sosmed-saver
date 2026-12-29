@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { HistoryDetailModal } from '../components/history-detail-modal';
 import { HistoryItem } from '../components/history-item';
 import { deleteLocalFile, shareLocalFile } from '../services/media-downloader';
 import type { DownloadRecord } from '../types/media';
@@ -24,6 +25,7 @@ export function HistoryScreen({
   onDeleteRecord,
   onClearAll,
 }: HistoryScreenProps) {
+  const [selectedRecord, setSelectedRecord] = useState<DownloadRecord | null>(null);
   const handleShare = async (record: DownloadRecord) => {
     try {
       await shareLocalFile(record.localUri);
@@ -93,10 +95,22 @@ export function HistoryScreen({
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => (
-            <HistoryItem record={item} onShare={handleShare} onDelete={handleDelete} />
+            <HistoryItem
+              record={item}
+              onPress={setSelectedRecord}
+              onShare={handleShare}
+              onDelete={handleDelete}
+            />
           )}
         />
       )}
+
+      <HistoryDetailModal
+        record={selectedRecord}
+        onClose={() => setSelectedRecord(null)}
+        onShare={handleShare}
+        onDelete={handleDelete}
+      />
     </View>
   );
 }

@@ -8,6 +8,7 @@ import { PlatformBadge } from './platform-badge';
 
 interface HistoryItemProps {
   record: DownloadRecord;
+  onPress: (record: DownloadRecord) => void;
   onShare: (record: DownloadRecord) => void;
   onDelete: (record: DownloadRecord) => void;
 }
@@ -26,7 +27,7 @@ function formatDate(iso: string): string {
   }
 }
 
-export function HistoryItem({ record, onShare, onDelete }: HistoryItemProps) {
+export function HistoryItem({ record, onPress, onShare, onDelete }: HistoryItemProps) {
   const fallbackIcon =
     record.type === 'video'
       ? 'videocam-outline'
@@ -35,14 +36,26 @@ export function HistoryItem({ record, onShare, onDelete }: HistoryItemProps) {
         : 'image-outline';
 
   return (
-    <View style={styles.card}>
-      {record.thumbnailUrl ? (
-        <Image source={{ uri: record.thumbnailUrl }} style={styles.thumb} resizeMode="cover" />
-      ) : (
-        <View style={[styles.thumb, styles.thumbFallback]}>
-          <Ionicons name={fallbackIcon} size={22} color={COLORS.textMuted} />
-        </View>
-      )}
+    <Pressable
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      onPress={() => onPress(record)}
+      accessibilityRole="button"
+      accessibilityLabel={`Lihat detail ${record.title}`}
+    >
+      <View style={styles.thumbWrap}>
+        {record.thumbnailUrl ? (
+          <Image source={{ uri: record.thumbnailUrl }} style={styles.thumb} resizeMode="cover" />
+        ) : (
+          <View style={[styles.thumb, styles.thumbFallback]}>
+            <Ionicons name={fallbackIcon} size={22} color={COLORS.textMuted} />
+          </View>
+        )}
+        {record.type === 'video' || record.type === 'audio' ? (
+          <View style={styles.playOverlay}>
+            <Ionicons name="play" size={14} color={COLORS.white} />
+          </View>
+        ) : null}
+      </View>
 
       <View style={styles.body}>
         <View style={styles.topRow}>
@@ -79,7 +92,7 @@ export function HistoryItem({ record, onShare, onDelete }: HistoryItemProps) {
           <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
         </Pressable>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -93,6 +106,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: SPACING.md,
+  },
+  cardPressed: {
+    backgroundColor: COLORS.surfaceMuted,
+  },
+  thumbWrap: {
+    position: 'relative',
+    width: 60,
+    height: 60,
+  },
+  playOverlay: {
+    position: 'absolute',
+    right: 4,
+    bottom: 4,
+    width: 24,
+    height: 24,
+    borderRadius: RADIUS.full,
+    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   thumb: {
     width: 60,

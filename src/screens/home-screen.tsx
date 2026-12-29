@@ -210,7 +210,7 @@ export function HomeScreen({
             <View style={styles.titleRow}>
               <Text style={styles.heading}>Sosmed Saver</Text>
               <View style={styles.otaPill}>
-                <Text style={styles.otaPillText}>OTA #3</Text>
+                <Text style={styles.otaPillText}>v1.2.0</Text>
               </View>
             </View>
             <Text style={styles.subheading}>
