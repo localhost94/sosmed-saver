@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# go server build & runtime data
+/server/bin
+/server/data
+*.exe

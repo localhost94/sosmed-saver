@@ -94,17 +94,17 @@ export function SettingsScreen({ settings, onUpdateSettings }: SettingsScreenPro
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Cobalt API (Opsional)</Text>
+        <Text style={styles.cardTitle}>Server Extractor (Sosmed Server / Cobalt API)</Text>
         <Text style={styles.rowHint}>
-          Masukkan URL instance Cobalt (v10) milikmu atau publik untuk mendukung unduhan dari
-          Instagram, YouTube, Facebook, Pinterest, dan lainnya.
+          Masukkan URL Sosmed Server (Go self-hosted di Server Kusuma) atau instance Cobalt v10
+          untuk mendukung unduhan Instagram, Facebook, Pinterest, dan lainnya secara stabil.
         </Text>
 
         <TextInput
           style={styles.input}
           value={cobaltUrl}
           onChangeText={setCobaltUrl}
-          placeholder="https://cobalt-instance.example.com"
+          placeholder="https://sosmed.domain-kusuma.com"
           placeholderTextColor={COLORS.textMuted}
           autoCapitalize="none"
           autoCorrect={false}

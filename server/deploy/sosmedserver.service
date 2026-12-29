@@ -1,0 +1,29 @@
+[Unit]
+Description=Sosmed Saver Self-Hosted OTA & Media Server (Go Zero-Dependencies)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/sosmedserver
+ExecStart=/opt/sosmedserver/sosmedserver
+Restart=on-failure
+RestartSec=3
+
+# Konfigurasi environment
+Environment=PORT=8090
+Environment=DATA_DIR=/opt/sosmedserver/data
+Environment=PUBLIC_URL=https://sosmed.domain-kusuma.com
+Environment=OTA_ADMIN_TOKEN=ganti-dengan-token-rahasia-panjang
+Environment=API_KEY=ganti-dengan-api-key-opsional
+Environment=RATE_LIMIT_RPM=30
+
+# Hardening ringan
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/sosmedserver/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

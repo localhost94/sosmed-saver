@@ -1,54 +1,47 @@
 # Sosmed Saver
 
-Aplikasi Android sederhana berbasis **React Native + Expo (SDK 58)** untuk mengunduh foto dan video dari tautan media sosial (TikTok, Instagram, X/Twitter, Reddit, YouTube, Facebook, Pinterest, maupun link media langsung), lengkap dengan **Expo OTA Updates (`expo-updates`)** dan dukungan build APK secara lokal.
+Aplikasi Android sederhana berbasis **React Native + Expo (SDK 58)** untuk mengunduh foto dan video dari tautan media sosial (TikTok, Instagram, X/Twitter, Reddit, Facebook, Pinterest, maupun link langsung), dilengkapi **Self-Hosted Go Server (Zero Dependencies)** untuk **Expo OTA Updates v1** dan **Media Extractor**.
 
-## Fitur Utama
+## Arsitektur (Zero External Runtime Dependencies)
 
-- **Deteksi Platform Otomatis**: Tempel teks share langsung dari aplikasi sosmed (URL otomatis diekstrak dari caption).
-- **Multi-Provider Media Resolver**:
-  - **TikTok**: Video HD/Standar tanpa watermark, slideshow foto, dan audio MP3.
-  - **X / Twitter**: Foto kualitas asli, video MP4 bitrate tertinggi, dan GIF.
-  - **Reddit**: Video dan foto publik langsung dari postingan.
-  - **Instagram**: Embed resolver bawaan + dukungan **Cobalt API** opsional di menu Pengaturan.
-  - **YouTube, Facebook, Pinterest, dll.**: Didukung lewat konfigurasi **Cobalt API (v10)** di menu Pengaturan.
-  - **Link Langsung**: Mendukung URL `.mp4`, `.jpg`, `.png`, `.webp`, `.mp3`, dll.
-- **Unduhan Progresif & Simpan ke Galeri**: Progres unduhan real-time dengan tombol batal, tersimpan otomatis ke album `Sosmed Saver` di Galeri Android.
-- **Riwayat Unduhan**: Lihat riwayat file yang sudah diunduh, bagikan ulang ke WhatsApp/Telegram, atau hapus file.
-- **Update OTA (Over-The-Air)**:
-  - Terintegrasi dengan `expo-updates` (`runtimeVersion: appVersion`, pengecekan otomatis saat aplikasi dibuka, plus tombol cek & pasang manual di menu **Pengaturan**).
-  - Pengecekan rilis APK terbaru melalui **GitHub Releases** untuk pembaruan native.
+Proyek ini terdiri dari 2 bagian:
+
+1. **Aplikasi Android (`App.tsx`, `src/`)** — React Native + Expo SDK 58.
+2. **Backend Mandiri (`server/`)** — **1 binary Go murni (`stdlib` saja, 0 library pihak ketiga, tanpa `yt-dlp`, tanpa Node.js, tanpa Python, tanpa Docker)**:
+   - **Expo OTA Updates v1 Server** (`/ota/manifest`, `/ota/assets`, `/ota/publish`, `/ota/status`)
+   - **Native Media Extractor** (`POST /api/resolve` dan `POST /`, kompatibel kontrak **Cobalt API v10**) untuk TikTok, X/Twitter, Instagram, Reddit, Facebook, Pinterest, & Link Langsung
+   - Dilengkapi **SSRF Protection** (blokir IP lokal/privat & DNS rebinding), **Per-IP Rate Limiter**, **In-Memory TTL Cache (10 menit)**, dan **API Key auth** opsional.
+   - Jejak resource sangat kecil: **~10–15 MB RAM saat idle**, cocok untuk VPS kecil seperti Server Kusuma.
 
 ## Struktur Proyek
 
 ```text
 sosmed-saver/
-├── App.tsx                             # Root app, tab navigasi, banner OTA
-├── app.json                            # Konfigurasi Expo, izin Android, dan expo-updates
-├── eas.json                            # Profil EAS Build & Update channels
-├── src/
-│   ├── components/
-│   │   ├── history-item.tsx            # Kartu item riwayat unduhan
-│   │   ├── media-preview-card.tsx      # Preview media & tombol unduh dengan progress bar
-│   │   ├── ota-update-card.tsx         # Kartu status & kontrol Update OTA
-│   │   └── platform-badge.tsx          # Badge deteksi platform sosmed
-│   ├── screens/
-│   │   ├── home-screen.tsx             # Layar utama input tautan & unduh
-│   │   ├── history-screen.tsx          # Layar riwayat unduhan
-│   │   └── settings-screen.tsx         # Layar pengaturan, Cobalt API, & OTA
-│   ├── services/
-│   │   ├── media-downloader.ts         # DownloadTask (expo-file-system) + MediaLibrary
-│   │   ├── media-resolver.ts           # Multi-provider resolver (TikTok, X, IG, Reddit, Cobalt)
-│   │   ├── ota-updater.ts              # Wrapper expo-updates + GitHub Releases checker
-│   │   ├── platform-detector.ts        # Ekstraktor URL & detektor platform
-│   │   └── storage.ts                  # Persistensi riwayat & pengaturan (AsyncStorage)
-│   ├── theme/tokens.ts                 # Token desain (warna, spacing, radius)
-│   └── types/media.ts                  # Definisi tipe TypeScript
-└── tests/
-    └── platform-and-resolver.test.ts   # Unit test detektor & resolver
+├── App.tsx                                 # Root app, tab navigasi, banner OTA
+├── app.json                                # Konfigurasi Expo, izin Android, expo-updates
+├── eas.json                                # Profil build opsional
+├── scripts/
+│   ├── publish-ota.ps1                     # Script Windows: expo export + upload OTA ke server Go
+│   └── publish-ota.sh                      # Script Linux/macOS/CI: expo export + upload OTA
+├── server/                                 # Zero-dependency Go server (stdlib only)
+│   ├── go.mod                              # 0 external require
+│   ├── cmd/sosmedserver/main.go            # Entry point HTTP server
+│   ├── internal/
+│   │   ├── cache/ttl_cache.go              # Bounded in-memory TTL cache
+│   │   ├── extractor/                      # Native HTTP extractor (Cobalt v10 compatible)
+│   │   ├── ota/                            # Expo Updates v1 manifest, assets, zip publisher
+│   │   └── security/                       # SSRF-safe HTTP client & per-IP rate limiter
+│   └── deploy/
+│       ├── sosmedserver.service            # Unit systemd untuk Linux (Server Kusuma)
+│       ├── Caddyfile                       # Contoh reverse proxy Caddy (HTTPS otomatis)
+│       └── nginx-sosmed.conf               # Contoh reverse proxy Nginx
+├── src/                                    # Source code React Native Expo
+└── tests/                                  # Unit test aplikasi React Native
 ```
 
-## Menjalankan Secara Lokal
+## Menjalankan & Menguji di Lokal
 
+### 1. Aplikasi React Native
 ```bash
 npm install
 npm run typecheck
@@ -56,38 +49,63 @@ npm test
 npm run start
 ```
 
+### 2. Server Go (Zero Dependencies)
+```bash
+cd server
+go vet ./...
+go test -v ./...
+
+# Jalankan lokal
+OTA_ADMIN_TOKEN=rahasia-lokal PORT=8090 go run ./cmd/sosmedserver
+```
+
+### 3. Cross-Compile Binary Linux untuk Server Kusuma
+```bash
+cd server
+# Untuk VPS x86_64 (amd64)
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/sosmedserver-linux-amd64 ./cmd/sosmedserver
+
+# Untuk VPS ARM64
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o bin/sosmedserver-linux-arm64 ./cmd/sosmedserver
+```
+
+## Deploy ke Server Kusuma (Linux)
+
+1. Unduh binary `sosmedserver-linux-amd64` dari **GitHub Releases** (atau hasil build lokal) ke `/opt/sosmedserver/sosmedserver` lalu `chmod +x /opt/sosmedserver/sosmedserver`.
+2. Salin `server/deploy/sosmedserver.service` ke `/etc/systemd/system/sosmedserver.service`, sesuaikan `PUBLIC_URL`, `OTA_ADMIN_TOKEN`, dan `API_KEY`.
+3. Aktifkan service:
+   ```bash
+   sudo mkdir -p /opt/sosmedserver/data
+   sudo chown -R www-data:www-data /opt/sosmedserver
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now sosmedserver
+   ```
+4. Pasang reverse proxy HTTPS menggunakan `server/deploy/Caddyfile` atau `server/deploy/nginx-sosmed.conf`.
+5. Uji endpoint kesehatan: `curl https://sosmed.domain-kusuma.com/healthz`.
+
+## Cara Kirim Update OTA ke Server Kusuma
+
+1. Pastikan `updates.url` di `app.json` menunjuk ke `https://sosmed.domain-kusuma.com/ota/manifest` (lalu build APK sekali).
+2. Setiap ada perubahan kode JS/UI, kirim update OTA cukup dengan 1 perintah:
+   - **Windows (PowerShell):**
+     ```powershell
+     .\scripts\publish-ota.ps1 -ServerUrl "https://sosmed.domain-kusuma.com" -AdminToken "TOKEN_ADMIN_KAMU" -RuntimeVersion "1.0.0"
+     ```
+   - **Linux/macOS:**
+     ```bash
+     ./scripts/publish-ota.sh "https://sosmed.domain-kusuma.com" "TOKEN_ADMIN_KAMU" "1.0.0"
+     ```
+   - **GitHub Actions:** Tambahkan secrets `OTA_SERVER_URL` dan `OTA_ADMIN_TOKEN` di repository, lalu jalankan workflow **CI & Self-Hosted OTA Publish**.
+
 ## Build APK Android di Lokal
 
-Pastikan **JDK 17** dan **Android SDK (`ANDROID_HOME`)** sudah terpasang:
-
 ```bash
-# 1. Generate proyek native Android dari konfigurasi Expo
 npx expo prebuild --platform android --clean
-
-# 2. Build APK Release lokal
 cd android
 ./gradlew assembleRelease
 ```
 
-Hasil APK berada di:
-`android/app/build/outputs/apk/release/app-release.apk`
-
-## Cara Mengaktifkan & Mengirim Update OTA
-
-Aplikasi ini sudah terkonfigurasi dengan `expo-updates` (`app.json` & `eas.json`). Untuk mulai mengirim update OTA ke perangkat yang sudah menginstall APK:
-
-1. Login ke akun Expo dan hubungkan proyek EAS:
-   ```bash
-   npx eas-cli login
-   npx eas-cli init
-   npx eas-cli update:configure
-   ```
-2. Build ulang APK sekali setelah `updates.url` di `app.json` menunjuk ke project ID EAS milikmu.
-3. Setiap kali ada perubahan kode JS/UI, kirim update OTA tanpa build ulang APK:
-   ```bash
-   npx eas-cli update --branch production --message "Perbaikan tampilan & resolver"
-   ```
-4. Atau jalankan workflow **CI & Expo OTA Update** di tab GitHub Actions (setelah menambahkan secret `EXPO_TOKEN` di repository).
+Hasil APK: `android/app/build/outputs/apk/release/app-release.apk`
 
 ## Lisensi
 

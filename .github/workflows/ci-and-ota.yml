@@ -1,4 +1,4 @@
-name: CI & Expo OTA Update
+name: CI & Self-Hosted OTA Publish
 
 on:
   push:
@@ -7,18 +7,14 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      ota_message:
-        description: 'Pesan rilis OTA Update'
+      runtime_version:
+        description: 'Runtime version aplikasi (cocok dengan version di app.json)'
         required: false
-        default: 'OTA update dari GitHub Actions'
-      channel:
-        description: 'Channel EAS Update (production / preview)'
-        required: false
-        default: 'production'
+        default: '1.0.0'
 
 jobs:
-  verify:
-    name: Typecheck & Unit Tests
+  verify-app:
+    name: Verify React Native App
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,10 +26,26 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  verify-go-server:
+    name: Verify Go Zero-Dep Server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - run: go vet ./...
+      - run: go test -v -race ./...
+      - name: Build static Linux binary
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/sosmedserver-linux-amd64 ./cmd/sosmedserver
+
   publish-ota:
-    name: Publish Expo OTA Update
-    needs: verify
-    if: github.event_name == 'workflow_dispatch' && secrets.EXPO_TOKEN != ''
+    name: Publish OTA Bundle to Self-Hosted Go Server
+    needs: [verify-app, verify-go-server]
+    if: github.event_name == 'workflow_dispatch' && secrets.OTA_SERVER_URL != '' && secrets.OTA_ADMIN_TOKEN != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,14 +53,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - name: Publish EAS Update
-        run: >
-          eas update
-          --branch "${{ inputs.channel || 'production' }}"
-          --message "${{ inputs.ota_message || github.event.head_commit.message }}"
-          --non-interactive
+      - name: Export and Upload OTA Bundle
+        run: |
+          chmod +x ./scripts/publish-ota.sh
+          ./scripts/publish-ota.sh "${{ secrets.OTA_SERVER_URL }}" "${{ secrets.OTA_ADMIN_TOKEN }}" "${{ inputs.runtime_version || '1.0.0' }}"
