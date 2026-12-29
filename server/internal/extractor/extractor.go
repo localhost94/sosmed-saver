@@ -331,6 +331,7 @@ func (s *Service) resolveInstagram(ctx context.Context, rawURL string) (*CobaltR
 	}
 	embedURL := fmt.Sprintf("https://www.instagram.com/p/%s/embed/captioned/", m[1])
 	body, _, err := s.doGet(ctx, embedURL, map[string]string{
+		"User-Agent":      "SosmedSaver/1.1",
 		"Accept":          "text/html,application/xhtml+xml",
 		"Accept-Language": "en-US,en;q=0.9",
 	})
@@ -339,6 +340,10 @@ func (s *Service) resolveInstagram(ctx context.Context, rawURL string) (*CobaltR
 	}
 
 	htmlStr := string(body)
+	if resp := parseInstagramGqlData(htmlStr, m[1]); resp != nil {
+		return resp, nil
+	}
+
 	videoURL := firstSubmatchUnescaped(igVideoURLRe, htmlStr)
 	if videoURL == "" {
 		videoURL = extractMetaTag(htmlStr, "og:video")
@@ -364,6 +369,92 @@ func (s *Service) resolveInstagram(ctx context.Context, rawURL string) (*CobaltR
 	}
 
 	return nil, errors.New("postingan Instagram privat atau dibatasi oleh Instagram")
+}
+
+func isUnescapedQuote(s string, i int) bool {
+	if s[i] != '"' {
+		return false
+	}
+	bs := 0
+	for j := i - 1; j >= 0 && s[j] == '\\'; j-- {
+		bs++
+	}
+	return bs%2 == 0
+}
+
+func parseInstagramGqlData(doc, shortcode string) *CobaltResponse {
+	idx := strings.Index(doc, `\"gql_data\"`)
+	if idx == -1 {
+		return nil
+	}
+	start := idx
+	for start > 0 && !isUnescapedQuote(doc, start) {
+		start--
+	}
+	end := start + 1
+	for end < len(doc) {
+		if doc[end] == '\\' {
+			end += 2
+			continue
+		}
+		if doc[end] == '"' {
+			break
+		}
+		end++
+	}
+	if start < 0 || end >= len(doc) || doc[start] != '"' || doc[end] != '"' {
+		return nil
+	}
+	var unescaped string
+	if err := json.Unmarshal([]byte(doc[start:end+1]), &unescaped); err != nil {
+		return nil
+	}
+	type igNode struct {
+		IsVideo    bool   `json:"is_video"`
+		VideoURL   string `json:"video_url"`
+		DisplayURL string `json:"display_url"`
+		Sidecar    *struct {
+			Edges []struct {
+				Node *struct {
+					IsVideo    bool   `json:"is_video"`
+					VideoURL   string `json:"video_url"`
+					DisplayURL string `json:"display_url"`
+				} `json:"node"`
+			} `json:"edges"`
+		} `json:"edge_sidecar_to_children"`
+	}
+	var payload struct {
+		GqlData struct {
+			ShortcodeMedia *igNode `json:"shortcode_media"`
+		} `json:"gql_data"`
+	}
+	if err := json.Unmarshal([]byte(unescaped), &payload); err != nil || payload.GqlData.ShortcodeMedia == nil {
+		return nil
+	}
+	media := payload.GqlData.ShortcodeMedia
+	if media.Sidecar != nil && len(media.Sidecar.Edges) > 0 {
+		items := make([]CobaltPickerItem, 0, len(media.Sidecar.Edges))
+		for _, e := range media.Sidecar.Edges {
+			if e.Node == nil {
+				continue
+			}
+			if e.Node.IsVideo && e.Node.VideoURL != "" {
+				items = append(items, CobaltPickerItem{Type: "video", URL: e.Node.VideoURL, Thumb: e.Node.DisplayURL})
+			} else if e.Node.DisplayURL != "" {
+				items = append(items, CobaltPickerItem{Type: "photo", URL: e.Node.DisplayURL, Thumb: e.Node.DisplayURL})
+			}
+		}
+		if len(items) > 0 {
+			return &CobaltResponse{Status: "picker", Picker: items}
+		}
+	}
+	if media.VideoURL != "" {
+		return &CobaltResponse{Status: "redirect", URL: media.VideoURL, Filename: fmt.Sprintf("instagram-%s.mp4", shortcode)}
+	}
+	if media.DisplayURL != "" {
+		return &CobaltResponse{Status: "redirect", URL: media.DisplayURL, Filename: fmt.Sprintf("instagram-%s.jpg", shortcode)}
+	}
+	return nil
 }
 
 func (s *Service) resolveReddit(ctx context.Context, rawURL string) (*CobaltResponse, error) {

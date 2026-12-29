@@ -384,6 +384,64 @@ function extractInstagramShortcode(url: string): string | null {
   }
 }
 
+interface IgMediaNode {
+  __typename?: string;
+  is_video?: boolean;
+  video_url?: string;
+  display_url?: string;
+  dimensions?: { width?: number; height?: number };
+  owner?: { username?: string };
+  edge_media_to_caption?: {
+    edges?: Array<{ node?: { text?: string } }>;
+  };
+  edge_sidecar_to_children?: {
+    edges?: Array<{ node?: IgMediaNode }>;
+  };
+}
+
+function isUnescapedQuote(str: string, index: number): boolean {
+  if (str[index] !== '"') return false;
+  let backslashes = 0;
+  for (let i = index - 1; i >= 0 && str[i] === '\\'; i -= 1) {
+    backslashes += 1;
+  }
+  return backslashes % 2 === 0;
+}
+
+function extractInstagramGqlMedia(html: string): IgMediaNode | null {
+  const escapedMarker = '\\"gql_data\\"';
+  const idx = html.indexOf(escapedMarker);
+  if (idx !== -1) {
+    let start = idx;
+    while (start > 0 && !isUnescapedQuote(html, start)) {
+      start -= 1;
+    }
+    let end = start + 1;
+    while (end < html.length) {
+      if (html[end] === '\\') {
+        end += 2;
+        continue;
+      }
+      if (html[end] === '"') break;
+      end += 1;
+    }
+    if (start >= 0 && end < html.length && html[start] === '"' && html[end] === '"') {
+      try {
+        const unescaped = JSON.parse(html.slice(start, end + 1)) as string;
+        const payload = JSON.parse(unescaped) as {
+          gql_data?: { shortcode_media?: IgMediaNode };
+        };
+        if (payload?.gql_data?.shortcode_media) {
+          return payload.gql_data.shortcode_media;
+        }
+      } catch {
+        // fall through to regex fallback
+      }
+    }
+  }
+  return null;
+}
+
 async function resolveInstagramEmbed(url: string): Promise<ResolvedMedia> {
   const shortcode = extractInstagramShortcode(url);
   if (!shortcode) {
@@ -393,8 +451,8 @@ async function resolveInstagramEmbed(url: string): Promise<ResolvedMedia> {
   const embedUrl = `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
   const response = await fetchWithTimeout(embedUrl, {
     headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+      // Non-browser User-Agent ensures Instagram serves SSR embed HTML containing gql_data
+      'User-Agent': 'SosmedSaver/1.1',
       Accept: 'text/html,application/xhtml+xml',
       'Accept-Language': 'en-US,en;q=0.9',
     },
@@ -406,15 +464,95 @@ async function resolveInstagramEmbed(url: string): Promise<ResolvedMedia> {
 
   const html = await response.text();
   const items: MediaItem[] = [];
+  const gqlMedia = extractInstagramGqlMedia(html);
 
-  const videoMatch = html.match(/"video_url":"([^"]+)"/);
-  const displayMatch = html.match(/"display_url":"([^"]+)"/);
+  if (gqlMedia) {
+    const sidecarEdges = gqlMedia.edge_sidecar_to_children?.edges ?? [];
+    if (sidecarEdges.length > 0) {
+      sidecarEdges.forEach((edge, index) => {
+        const node = edge.node;
+        if (!node) return;
+        if (node.is_video && node.video_url) {
+          items.push({
+            id: `ig-slide-vid-${index}`,
+            url: node.video_url,
+            type: 'video',
+            label: `Video ${index + 1} / ${sidecarEdges.length} (MP4)`,
+            extension: 'mp4',
+            thumbnailUrl: node.display_url,
+            width: node.dimensions?.width,
+            height: node.dimensions?.height,
+          });
+        } else if (node.display_url) {
+          items.push({
+            id: `ig-slide-img-${index}`,
+            url: node.display_url,
+            type: 'image',
+            label: `Foto ${index + 1} / ${sidecarEdges.length}`,
+            extension: guessExtensionFromUrl(node.display_url, 'jpg'),
+            thumbnailUrl: node.display_url,
+            width: node.dimensions?.width,
+            height: node.dimensions?.height,
+          });
+        }
+      });
+    } else {
+      if (gqlMedia.video_url) {
+        items.push({
+          id: 'ig-video',
+          url: gqlMedia.video_url,
+          type: 'video',
+          label: 'Video / Reel Instagram (MP4)',
+          extension: 'mp4',
+          thumbnailUrl: gqlMedia.display_url,
+          width: gqlMedia.dimensions?.width,
+          height: gqlMedia.dimensions?.height,
+        });
+      }
+      if (gqlMedia.display_url) {
+        items.push({
+          id: 'ig-image',
+          url: gqlMedia.display_url,
+          type: 'image',
+          label: gqlMedia.video_url ? 'Cover / Thumbnail Foto' : 'Foto Instagram',
+          extension: guessExtensionFromUrl(gqlMedia.display_url, 'jpg'),
+          thumbnailUrl: gqlMedia.display_url,
+          width: gqlMedia.dimensions?.width,
+          height: gqlMedia.dimensions?.height,
+        });
+      }
+    }
+
+    if (items.length > 0) {
+      const caption = gqlMedia.edge_media_to_caption?.edges?.[0]?.node?.text?.trim();
+      const firstLine = caption ? caption.split('\n')[0].trim() : '';
+      return {
+        platform: 'instagram',
+        sourceUrl: url,
+        title: firstLine || `Postingan Instagram (${shortcode})`,
+        author: gqlMedia.owner?.username ? `@${gqlMedia.owner.username}` : undefined,
+        thumbnailUrl: gqlMedia.display_url || items[0].thumbnailUrl,
+        provider: 'instagram-embed',
+        items,
+      };
+    }
+  }
+
+  // Fallback regex for raw or escaped video_url / display_url / OG meta tags
+  const unescapeJsonUrl = (value: string) =>
+    value
+      .replace(/\\u0026/g, '&')
+      .replace(/\\u0025/g, '%')
+      .replace(/\\\\\//g, '/')
+      .replace(/\\\//g, '/');
+
+  const videoMatch =
+    html.match(/\\"video_url\\":\\"([^\\"]+)\\"/) || html.match(/"video_url":"([^"]+)"/);
+  const displayMatch =
+    html.match(/\\"display_url\\":\\"([^\\"]+)\\"/) || html.match(/"display_url":"([^"]+)"/);
   const ogVideo = extractMetaTag(html, 'og:video');
   const ogImage = extractMetaTag(html, 'og:image');
   const ogTitle = extractMetaTag(html, 'og:title');
-
-  const unescapeJsonUrl = (value: string) =>
-    value.replace(/\\u0026/g, '&').replace(/\\\//g, '/');
 
   const videoUrl = videoMatch?.[1] ? unescapeJsonUrl(videoMatch[1]) : ogVideo;
   const imageUrl = displayMatch?.[1] ? unescapeJsonUrl(displayMatch[1]) : ogImage;
@@ -442,7 +580,7 @@ async function resolveInstagramEmbed(url: string): Promise<ResolvedMedia> {
 
   if (items.length === 0) {
     throw new Error(
-      'Instagram membatasi akses langsung untuk postingan ini. Tambahkan URL Cobalt API di Pengaturan agar unduhan Instagram lebih stabil.'
+      'Postingan Instagram ini bersifat privat atau dibatasi. Pastikan akun bersifat publik atau gunakan Server Extractor di Pengaturan.'
     );
   }
 
