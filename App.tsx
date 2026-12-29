@@ -164,14 +164,17 @@ export default function App() {
   return <MainApp />;
 }
 
-const TOP_INSET = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 28) : 48;
+const TOP_INSET =
+  Platform.OS === 'android'
+    ? Math.max(RNStatusBar.currentHeight || 0, 44)
+    : 48;
+const BOTTOM_INSET = Platform.OS === 'android' ? 48 : 24;
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
     paddingTop: TOP_INSET,
-    paddingBottom: Platform.OS === 'android' ? 12 : 24,
   },
   otaBanner: {
     flexDirection: 'row',
@@ -195,7 +198,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    paddingVertical: SPACING.sm,
+    paddingTop: SPACING.sm,
+    paddingBottom: BOTTOM_INSET,
   },
   tabBtn: {
     flex: 1,
