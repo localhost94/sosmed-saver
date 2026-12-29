@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "expo-ota-hub",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-29",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "DEFAULT_GITHUB_OWNER": "localhost94",
+    "OTA_BRANCH": "ota-updates"
+  }
+}
