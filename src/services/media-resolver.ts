@@ -594,6 +594,108 @@ async function resolveInstagramEmbed(url: string): Promise<ResolvedMedia> {
   };
 }
 
+async function resolveFacebook(url: string): Promise<ResolvedMedia> {
+  const response = await fetchWithTimeout(
+    url,
+    {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'none',
+      },
+    },
+    22000
+  );
+
+  if (!response.ok) {
+    throw new Error(`Facebook HTTP ${response.status}`);
+  }
+
+  const html = await response.text();
+  const unescapeFbUrl = (value: string) =>
+    value
+      .replace(/\\u0025/g, '%')
+      .replace(/\\u0026/g, '&')
+      .replace(/\\\\\//g, '/')
+      .replace(/\\\//g, '/')
+      .replace(/&amp;/g, '&');
+
+  const hdMatch =
+    html.match(/"browser_native_hd_url":"([^"]+)"/) ||
+    html.match(/"playable_url_quality_hd":"([^"]+)"/);
+  const sdMatch =
+    html.match(/"browser_native_sd_url":"([^"]+)"/) ||
+    html.match(/"playable_url":"([^"]+)"/);
+  const thumbMatch = html.match(/"preferred_thumbnail":\{"image":\{"uri":"([^"]+)"/);
+
+  const ogVideo = extractMetaTag(html, 'og:video');
+  const ogImage = extractMetaTag(html, 'og:image');
+  const ogTitle = extractMetaTag(html, 'og:title');
+  const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+
+  const hdUrl = hdMatch?.[1] ? unescapeFbUrl(hdMatch[1]) : null;
+  const sdUrl = sdMatch?.[1] ? unescapeFbUrl(sdMatch[1]) : ogVideo;
+  const thumbnailUrl = thumbMatch?.[1]
+    ? unescapeFbUrl(thumbMatch[1])
+    : ogImage || undefined;
+
+  const items: MediaItem[] = [];
+  if (hdUrl) {
+    items.push({
+      id: 'fb-hd',
+      url: hdUrl,
+      type: 'video',
+      label: 'Video Facebook HD (MP4)',
+      extension: 'mp4',
+      thumbnailUrl,
+    });
+  }
+  if (sdUrl && sdUrl !== hdUrl) {
+    items.push({
+      id: 'fb-sd',
+      url: sdUrl,
+      type: 'video',
+      label: hdUrl ? 'Video Facebook SD (MP4)' : 'Video Facebook (MP4)',
+      extension: 'mp4',
+      thumbnailUrl,
+    });
+  }
+  if (items.length === 0 && ogImage) {
+    items.push({
+      id: 'fb-image',
+      url: ogImage,
+      type: 'image',
+      label: 'Foto Facebook',
+      extension: guessExtensionFromUrl(ogImage, 'jpg'),
+      thumbnailUrl: ogImage,
+    });
+  }
+
+  if (items.length === 0) {
+    throw new Error(
+      'Video atau foto Facebook tidak ditemukan. Pastikan postingan/reel bersifat publik.'
+    );
+  }
+
+  const rawTitle =
+    (ogTitle && ogTitle !== 'Facebook' ? ogTitle : null) ||
+    (titleMatch?.[1] && titleMatch[1] !== 'Facebook' ? titleMatch[1] : null) ||
+    'Video / Reel Facebook';
+
+  return {
+    platform: 'facebook',
+    sourceUrl: url,
+    title: rawTitle,
+    thumbnailUrl,
+    provider: 'facebook-web',
+    items,
+  };
+}
+
 interface CobaltResponse {
   status?: 'tunnel' | 'redirect' | 'picker' | 'error';
   url?: string;
@@ -775,7 +877,18 @@ export async function resolveMediaUrl(
     return await resolveInstagramEmbed(url);
   }
 
-  // 3. YouTube, Facebook, Pinterest, and others via Cobalt API
+  if (platform === 'facebook') {
+    try {
+      return await resolveFacebook(url);
+    } catch (err) {
+      if (hasCobalt) {
+        return await resolveWithCobalt(url, platform, settings);
+      }
+      throw err;
+    }
+  }
+
+  // 3. YouTube, Pinterest, and others via Cobalt API
   if (hasCobalt) {
     return await resolveWithCobalt(url, platform, settings);
   }

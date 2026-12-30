@@ -74,6 +74,8 @@ var (
 	igShortcodeRe = regexp.MustCompile(`(?i)/(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)`)
 	igVideoURLRe  = regexp.MustCompile(`"video_url":"([^"]+)"`)
 	igDisplayRe   = regexp.MustCompile(`"display_url":"([^"]+)"`)
+	fbNativeHDRe  = regexp.MustCompile(`"browser_native_hd_url":"([^"]+)"`)
+	fbNativeSDRe  = regexp.MustCompile(`"browser_native_sd_url":"([^"]+)"`)
 	fbHDURLRe     = regexp.MustCompile(`"playable_url_quality_hd":"([^"]+)"`)
 	fbSDURLRe     = regexp.MustCompile(`"playable_url":"([^"]+)"`)
 	pinVideoRe    = regexp.MustCompile(`"url":"(https:[^"]+\.mp4[^"]*)"`)
@@ -505,15 +507,25 @@ func (s *Service) resolveReddit(ctx context.Context, rawURL string) (*CobaltResp
 
 func (s *Service) resolveFacebook(ctx context.Context, rawURL string) (*CobaltResponse, error) {
 	body, _, err := s.doGet(ctx, rawURL, map[string]string{
-		"Accept":          "text/html,application/xhtml+xml",
+		"User-Agent":      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+		"Accept":          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 		"Accept-Language": "en-US,en;q=0.9",
+		"Sec-Fetch-Dest":  "document",
+		"Sec-Fetch-Mode":  "navigate",
+		"Sec-Fetch-Site":  "none",
 	})
 	if err != nil {
 		return nil, fmt.Errorf("gagal mengambil halaman Facebook: %w", err)
 	}
 
 	htmlStr := string(body)
-	videoURL := firstSubmatchUnescaped(fbHDURLRe, htmlStr)
+	videoURL := firstSubmatchUnescaped(fbNativeHDRe, htmlStr)
+	if videoURL == "" {
+		videoURL = firstSubmatchUnescaped(fbNativeSDRe, htmlStr)
+	}
+	if videoURL == "" {
+		videoURL = firstSubmatchUnescaped(fbHDURLRe, htmlStr)
+	}
 	if videoURL == "" {
 		videoURL = firstSubmatchUnescaped(fbSDURLRe, htmlStr)
 	}

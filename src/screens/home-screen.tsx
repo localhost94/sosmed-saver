@@ -210,7 +210,7 @@ export function HomeScreen({
             <View style={styles.titleRow}>
               <Text style={styles.heading}>Sosmed Saver</Text>
               <View style={styles.otaPill}>
-                <Text style={styles.otaPillText}>v1.2.0</Text>
+                <Text style={styles.otaPillText}>v1.2.0 • FB</Text>
               </View>
             </View>
             <Text style={styles.subheading}>
@@ -314,8 +314,8 @@ export function HomeScreen({
             ))}
           </View>
           <Text style={styles.supportedHint}>
-            Tip: TikTok, X/Twitter, Reddit, dan link langsung bekerja otomatis. Untuk Instagram,
-            YouTube, atau Facebook yang dibatasi, tambahkan URL Cobalt API di menu Pengaturan.
+            Tip: TikTok, Instagram, Facebook, X/Twitter, Reddit, dan link langsung bekerja otomatis.
+            Untuk YouTube atau platform lain, tambahkan URL Server Extractor / Cobalt di Pengaturan.
           </Text>
         </View>
       )}
